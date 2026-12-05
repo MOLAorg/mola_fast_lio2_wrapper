@@ -91,6 +91,12 @@ if(DETECTED_ROS2 AND BUILD_TESTING AND ament_cmake_gtest_FOUND)
 
   ament_add_gtest(test_yaml_env fast_lio2_mrpt/test/test_yaml_env.cpp)
   target_link_libraries(test_yaml_env fast_lio2_mrpt)
+
+  # The adapters are private to the library: their header is in its sources,
+  # and needs the core's types.
+  ament_add_gtest(test_adapters fast_lio2_mrpt/test/test_adapters.cpp)
+  target_include_directories(test_adapters PRIVATE fast_lio2_mrpt/src)
+  target_link_libraries(test_adapters fast_lio2_mrpt fast_lio2_core)
 endif()
 
 # -----------------------------------------------------------------------------

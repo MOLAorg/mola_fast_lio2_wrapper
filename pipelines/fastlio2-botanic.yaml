@@ -22,11 +22,15 @@ imu_sensor_label: "imu"
 # by hand.
 imu_pose_in_lidar: "-0.0579683 -0.0111914 -0.1689326 1.4488696 -0.0861871 -0.4471125"
 
-# T_base_lidar: identity, because the IMU offset above already carries the
-# whole Xsens-to-Velodyne lever arm and this dataset's ground truth is in the
-# Xsens frame. Contrast Oxford Spires, where base_link is a real 180 deg yaw
-# away from the LiDAR and this knob has to state it.
-baselink2lidar_pose_str: "0 0 0 0 0 0"
+# T_base_lidar: pose of the Velodyne in base_link, which is the Xsens IMU
+# here (that profile's LIDAR_POSE_*). The wrapper reports the filter's IMU
+# pose composed with both extrinsics: with this one at identity the
+# trajectory would be that of the LiDAR, whatever the IMU extrinsic above.
+# With the lever arm and the small rotation stated here it is reported in
+# base_link, as mola_lidar_odometry does on this dataset. An evaluation
+# against this dataset's ground truth (which tracks the Velodyne) can then
+# apply the same fixed base_link offset to every method.
+baselink2lidar_pose_str: "0.0584868 0.0084042 0.1689155 -1.448155 0.097462 0.444791"
 
 # Velodyne VLP-16, 10 Hz, with real per-point timestamps in this dataset's
 # bags (same situation as Oxford Spires' Hesai), so this is a fallback only.
