@@ -1,0 +1,44 @@
+# -----------------------------------------------------------------------------
+# Fast-LIO2 algorithm parameters for the VBR dataset
+# (Ouster OS0-128 hand-held or OS1-64 on a car + SBG IMU on /imu/data).
+#
+# Starting point is fastlio2-fomo.yaml with the extrinsics replaced. No
+# VBR-specific retuning.
+# -----------------------------------------------------------------------------
+
+# T_lidar_imu: pose of the SBG IMU wrt the Ouster LiDAR, from the dataset's
+# calibration file (the value of mola_lidar_odometry's vbr.sh profile with
+# VBR_IMU=sbg). To use the Ouster's built-in IMU, export
+# VBR_IMU_POSE_IN_LIDAR from that profile.
+imu_pose_in_lidar: ${VBR_IMU_POSE_IN_LIDAR|-0.045630 -0.007849 -0.608415 -1.8340 -0.3841 0.5167}
+
+# The LiDAR is the base frame in this dataset's evaluation.
+baselink2lidar_pose_str: "0 0 0 0 0 0"
+
+lidar_sensor_label: "lidar"
+imu_sensor_label: "imu"
+
+# Fallback only: the converted clouds carry per-point timestamps.
+fallback_scan_period: 0.1
+
+# IMU noise (generic MEMS-grade defaults, as for the other pipelines here):
+gyr_cov: ${FASTLIO_GYR_COV|0.1}
+acc_cov: ${FASTLIO_ACC_COV|0.1}
+b_gyr_cov: 0.0001
+b_acc_cov: 0.0001
+
+# Map / matching parameters: outdoors at city scale, same as KITTI.
+filter_size_surf: ${FASTLIO_FILTER_SIZE_SURF|0.5}
+filter_size_map: ${FASTLIO_FILTER_SIZE_MAP|0.5}
+cube_side_length: ${FASTLIO_CUBE_SIDE_LENGTH|1000.0}
+det_range: ${FASTLIO_DET_RANGE|150.0}
+max_iteration: ${FASTLIO_MAX_ITERATION|3}
+extrinsic_est_en: false
+init_time: 0.1
+
+# Minimum range: returns off the carrier (a person or a car).
+blind: ${FASTLIO_BLIND|1.0}
+
+# --- Estimated trajectory output ---
+save_trajectory_to_file: ${MOLA_SAVE_TRAJECTORY|false}
+trajectory_output_file: ${MOLA_TUM_TRAJECTORY_OUTPUT|'estimated_trajectory.tum'}
