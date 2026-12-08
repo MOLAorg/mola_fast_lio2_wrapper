@@ -81,6 +81,12 @@ struct Odometry::Impl
   /// sweep, de-skewing again distorts the geometry.
   bool ignore_point_timestamps = false;
 
+  /// Constant correction [s] added to every LiDAR timestamp, for a LiDAR whose
+  /// stamps are consistently late or early against the IMU (e.g. clouds
+  /// stamped at the end of the sweep while their per-point times count from
+  /// its start).
+  double lidar_time_offset = 0.0;
+
   bool save_trajectory_to_file = false;
   std::string trajectory_output_file;
 
@@ -113,6 +119,7 @@ void Odometry::initialize(const mrpt::containers::yaml & cfg)
   p.fallback_scan_period = cfg.getOrDefault<double>("fallback_scan_period", p.fallback_scan_period);
   p.ignore_point_timestamps =
     cfg.getOrDefault<bool>("ignore_point_timestamps", p.ignore_point_timestamps);
+  p.lidar_time_offset = cfg.getOrDefault<double>("lidar_time_offset", p.lidar_time_offset);
   p.save_trajectory_to_file =
     cfg.getOrDefault<bool>("save_trajectory_to_file", p.save_trajectory_to_file);
   p.trajectory_output_file =
@@ -147,6 +154,10 @@ void Odometry::initialize(const mrpt::containers::yaml & cfg)
   MRPT_LOG_INFO_STREAM(
     "Fast-LIO2 initialized. lidar_sensor_label='" << lidarLabel << "' imu_sensor_label='"
                                                   << imuLabel << "'");
+  if (p.lidar_time_offset != 0.0) {
+    MRPT_LOG_INFO_STREAM(
+      "LiDAR timestamps shifted by lidar_time_offset=" << p.lidar_time_offset << " s");
+  }
 
   MRPT_END
 }
@@ -193,6 +204,9 @@ void Odometry::processLidarScan(const mrpt::obs::CObservation::ConstPtr & obs)
   double tEnd = 0;
   auto cloud = toFastLio2Cloud(
     *pc, p.fallback_scan_period, tBegin, tEnd, p.core_cfg.blind, p.ignore_point_timestamps);
+  // Per-point times are relative to tBegin, so shifting the span shifts them all.
+  tBegin += p.lidar_time_offset;
+  tEnd += p.lidar_time_offset;
   p.core->addLidarScan(std::move(cloud), tBegin, tEnd);
   collectOutputs();
 }

@@ -73,7 +73,9 @@ and `pipelines/fastlio2-kitti.yaml`.
 See `pipelines/*.yaml` for the Fast-LIO2 algorithm parameters (LiDAR-IMU
 extrinsics, noise covariances, map cube size, etc.), one per supported
 dataset and sensor. `${VAR}` and `${VAR|default}` in them are replaced with
-environment variables.
+environment variables. `lidar_time_offset` (seconds, default 0) is added to
+every LiDAR timestamp, for clouds stamped at another instant than the sweep
+start their per-point times count from (e.g. at its end, or when published).
 
 ## Build
 
