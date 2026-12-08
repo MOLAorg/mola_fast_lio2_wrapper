@@ -81,6 +81,13 @@ struct Odometry::Impl
   /// sweep, de-skewing again distorts the geometry.
   bool ignore_point_timestamps = false;
 
+  /// `lidar_type: livox`: points as upstream Fast-LIO2's Livox input takes
+  /// them (see toFastLio2CloudLivox()), with its `scan_line` and
+  /// `point_filter_num`. The default, `generic`, keeps every point.
+  bool livox_input = false;
+  int scan_line = 6;
+  int point_filter_num = 1;
+
   bool save_trajectory_to_file = false;
   std::string trajectory_output_file;
 
@@ -113,6 +120,16 @@ void Odometry::initialize(const mrpt::containers::yaml & cfg)
   p.fallback_scan_period = cfg.getOrDefault<double>("fallback_scan_period", p.fallback_scan_period);
   p.ignore_point_timestamps =
     cfg.getOrDefault<bool>("ignore_point_timestamps", p.ignore_point_timestamps);
+
+  const auto lidarType = cfg.getOrDefault<std::string>("lidar_type", "generic");
+  ASSERTMSG_(
+    lidarType == "generic" || lidarType == "livox",
+    "lidar_type must be 'generic' or 'livox', got '" + lidarType + "'");
+  p.livox_input = lidarType == "livox";
+  p.scan_line = cfg.getOrDefault<int>("scan_line", p.scan_line);
+  p.point_filter_num = cfg.getOrDefault<int>("point_filter_num", p.point_filter_num);
+  ASSERT_GE_(p.point_filter_num, 1);
+
   p.save_trajectory_to_file =
     cfg.getOrDefault<bool>("save_trajectory_to_file", p.save_trajectory_to_file);
   p.trajectory_output_file =
@@ -191,8 +208,14 @@ void Odometry::processLidarScan(const mrpt::obs::CObservation::ConstPtr & obs)
   auto & p = *impl_;
   double tBegin = 0;
   double tEnd = 0;
-  auto cloud = toFastLio2Cloud(
-    *pc, p.fallback_scan_period, tBegin, tEnd, p.core_cfg.blind, p.ignore_point_timestamps);
+  fast_lio2_core::LidarPointVector cloud;
+  if (p.livox_input) {
+    cloud =
+      toFastLio2CloudLivox(*pc, p.scan_line, p.point_filter_num, p.core_cfg.blind, tBegin, tEnd);
+  } else {
+    cloud = toFastLio2Cloud(
+      *pc, p.fallback_scan_period, tBegin, tEnd, p.core_cfg.blind, p.ignore_point_timestamps);
+  }
   p.core->addLidarScan(std::move(cloud), tBegin, tEnd);
   collectOutputs();
 }

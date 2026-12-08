@@ -8,6 +8,7 @@
  */
 #include "Adapters.h"
 
+#include <mrpt/core/exceptions.h>
 #include <mrpt/maps/CPointsMap.h>
 
 #include <algorithm>
@@ -160,6 +161,100 @@ LidarPointVector toFastLio2Cloud(
     out.resize(k);
   }
 
+  return out;
+}
+
+/** Converts a Livox scan as upstream Fast-LIO2's Livox input does
+ * (`Preprocess::avia_handler()` in its `preprocess.cpp`, with feature
+ * extraction off), point by point:
+ *
+ * - the first point of the scan is skipped;
+ * - only points on a line below `scanLine` count (when the cloud has a ring
+ *   channel);
+ * - of those, one in every `pointFilterNum` is taken;
+ * - a taken point is kept if it differs from upstream's `pl_full[i-1]` (the
+ *   previous point if it was taken too, the origin otherwise), and if its
+ *   range is above `blind`.
+ *
+ * Upstream also keeps only first and second returns, by the Livox `tag`
+ * field. MOLA's Livox input has no such channel, so that filter is not
+ * applied here.
+ *
+ * Point times are the per-point channel (`POINT_FIELD_TIMESTAMP`, seconds
+ * since the observation timestamp, i.e. Livox `offset_time`), used as they
+ * are. As upstream: the scan begins at the observation timestamp and ends at
+ * the time of the last kept point.
+ */
+LidarPointVector toFastLio2CloudLivox(
+  const mrpt::obs::CObservationPointCloud & obs, int scanLine, int pointFilterNum, double blind,
+  double & t_beg, double & t_end)
+{
+  LidarPointVector out;
+  t_beg = mrpt::Clock::toDouble(obs.timestamp);
+  t_end = t_beg;
+
+  const auto & pts = obs.pointcloud;
+  if (!pts) {
+    return out;
+  }
+
+  const auto & xs = pts->getPointsBufferRef_x();
+  const auto & ys = pts->getPointsBufferRef_y();
+  const auto & zs = pts->getPointsBufferRef_z();
+  const auto n = xs.size();
+
+  const auto * is =
+    pts->getPointsBufferRef_float_field(mrpt::maps::CPointsMap::POINT_FIELD_INTENSITY);
+  const auto * ts =
+    pts->getPointsBufferRef_float_field(mrpt::maps::CPointsMap::POINT_FIELD_TIMESTAMP);
+  const auto * lines =
+    pts->getPointsBufferRef_uint16_field(mrpt::maps::CPointsMap::POINT_FIELD_RING_ID);
+
+  ASSERTMSG_(ts && ts->size() == n, "lidar_type 'livox' needs a per-point time channel");
+  ASSERT_GE_(pointFilterNum, 1);
+
+  const double blind2 = blind * blind;
+  out.reserve(n / static_cast<size_t>(pointFilterNum) + 1);
+
+  size_t validNum = 0;
+  bool prevTaken = false;
+  for (size_t i = 1; i < n; i++) {
+    if (lines && lines->size() == n && (*lines)[i] >= scanLine) {
+      prevTaken = false;
+      continue;
+    }
+    validNum++;
+    if (validNum % static_cast<size_t>(pointFilterNum) != 0) {
+      prevTaken = false;
+      continue;
+    }
+
+    const float x = xs[i];
+    const float y = ys[i];
+    const float z = zs[i];
+    const float px = prevTaken ? xs[i - 1] : 0.f;
+    const float py = prevTaken ? ys[i - 1] : 0.f;
+    const float pz = prevTaken ? zs[i - 1] : 0.f;
+    prevTaken = true;
+
+    const bool isNew =
+      std::abs(x - px) > 1e-7 || std::abs(y - py) > 1e-7 || std::abs(z - pz) > 1e-7;
+    if (!isNew || !(x * x + y * y + z * z > blind2)) {
+      continue;
+    }
+
+    LidarPoint p;
+    p.x = x;
+    p.y = y;
+    p.z = z;
+    p.intensity = is && i < is->size() ? (*is)[i] : 0.f;
+    p.t_offset_sec = static_cast<double>((*ts)[i]);
+    out.push_back(p);
+  }
+
+  if (!out.empty()) {
+    t_end = t_beg + out.back().t_offset_sec;
+  }
   return out;
 }
 

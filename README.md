@@ -73,7 +73,9 @@ and `pipelines/fastlio2-kitti.yaml`.
 See `pipelines/*.yaml` for the Fast-LIO2 algorithm parameters (LiDAR-IMU
 extrinsics, noise covariances, map cube size, etc.), one per supported
 dataset and sensor. `${VAR}` and `${VAR|default}` in them are replaced with
-environment variables.
+environment variables. With `lidar_type: livox`, a Livox scan goes through
+upstream Fast-LIO2's Livox input filters (`scan_line`, `point_filter_num`,
+`blind`); see `pipelines/fastlio2-botanic-livox.yaml`.
 
 ## Build
 
