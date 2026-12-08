@@ -1,0 +1,47 @@
+# -----------------------------------------------------------------------------
+# Fast-LIO2 algorithm parameters for GEODE, beta device
+# (Ouster OS1-64 + external IMU on /imu/data).
+#
+# Starting point is fastlio2-odyssey.yaml with the extrinsics replaced.
+# No dataset-specific retuning.
+# -----------------------------------------------------------------------------
+
+# T_lidar_imu: pose of the IMU wrt the LiDAR. The wrapper inverts it itself for
+# Fast-LIO2's own "LiDAR wrt IMU" extrinsic, so the direct value goes here:
+# the inverse of mola_lidar_odometry's geode.sh LIDAR_POSE_* for the beta
+# device (upstream's T_IMU_LiDAR), where base_link is the IMU.
+imu_pose_in_lidar: "0.0250092 0.0370880 -0.0622649 2.9807570 0.2450423 0.7964101"
+
+# T_base_lidar: pose of the LiDAR frame wrt base_link, which is also the
+# frame the trajectory is reported in.
+baselink2lidar_pose_str: "-0.02717 -0.03487 0.06264 -2.9771 -0.2861 -0.7826"
+
+lidar_sensor_label: "lidar"
+imu_sensor_label: "imu"
+
+# 10 Hz. Fallback only: the clouds carry real per-point timestamps.
+fallback_scan_period: 0.1
+
+# IMU noise (generic MEMS-grade defaults, as for the other pipelines here):
+gyr_cov: ${FASTLIO_GYR_COV|0.1}
+acc_cov: ${FASTLIO_ACC_COV|0.1}
+b_gyr_cov: 0.0001
+b_acc_cov: 0.0001
+
+# Map / matching parameters: the vehicle preset (as fastlio2-odyssey.yaml and
+# fastlio2-fomo.yaml). This device is on the shared rack, carried by a ground
+# vehicle off-road, by a boat, and through metro tunnels.
+filter_size_surf: ${FASTLIO_FILTER_SIZE_SURF|0.5}
+filter_size_map: ${FASTLIO_FILTER_SIZE_MAP|0.5}
+cube_side_length: ${FASTLIO_CUBE_SIDE_LENGTH|1000.0}
+det_range: ${FASTLIO_DET_RANGE|150.0}
+max_iteration: ${FASTLIO_MAX_ITERATION|3}
+extrinsic_est_en: false
+init_time: 0.1
+
+# Minimum range: returns off the carrier.
+blind: ${FASTLIO_BLIND|1.0}
+
+# --- Estimated trajectory output ---
+save_trajectory_to_file: ${MOLA_SAVE_TRAJECTORY|false}
+trajectory_output_file: ${MOLA_TUM_TRAJECTORY_OUTPUT|'estimated_trajectory.tum'}

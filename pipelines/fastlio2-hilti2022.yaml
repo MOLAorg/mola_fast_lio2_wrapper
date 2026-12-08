@@ -1,0 +1,48 @@
+# -----------------------------------------------------------------------------
+# Fast-LIO2 algorithm parameters for the Hilti SLAM Challenge 2022
+# (Hesai PandarXT-32 + Alphasense IMU at ~400 Hz, hand-held).
+#
+# Starting point is fastlio2-oxford-spires.yaml with the extrinsics replaced.
+# No dataset-specific retuning.
+# -----------------------------------------------------------------------------
+
+# T_lidar_imu: pose of the IMU wrt the LiDAR. The wrapper inverts it itself for
+# Fast-LIO2's own "LiDAR wrt IMU" extrinsic, so the direct value goes here:
+# the inverse of mola_lidar_odometry's hilti2022.sh LIDAR_POSE_* (T_imu_pandar
+# from the dataset's lidar_calibration.yaml). The rotation is its own
+# inverse, so only the translation differs. base_link is the IMU, the frame
+# of the reference trajectories.
+imu_pose_in_lidar: "-0.00855 -0.001 0.055 -90 0 180"
+
+# T_base_lidar: pose of the LiDAR frame wrt base_link, which is also the
+# frame the trajectory is reported in.
+baselink2lidar_pose_str: "-0.001 -0.00855 0.055 -90 0 180"
+
+lidar_sensor_label: "lidar"
+imu_sensor_label: "imu"
+
+# 10 Hz. Fallback only: the clouds carry a real per-point timestamp field.
+fallback_scan_period: 0.1
+
+# IMU noise (generic MEMS-grade defaults, as for the other pipelines here):
+gyr_cov: ${FASTLIO_GYR_COV|0.1}
+acc_cov: ${FASTLIO_ACC_COV|0.1}
+b_gyr_cov: 0.0001
+b_acc_cov: 0.0001
+
+# Map / matching parameters: the hand-held preset (as
+# fastlio2-oxford-spires.yaml and fastlio2-newer-college.yaml).
+filter_size_surf: ${FASTLIO_FILTER_SIZE_SURF|0.3}
+filter_size_map: ${FASTLIO_FILTER_SIZE_MAP|0.3}
+cube_side_length: ${FASTLIO_CUBE_SIDE_LENGTH|500.0}
+det_range: ${FASTLIO_DET_RANGE|100.0}
+max_iteration: ${FASTLIO_MAX_ITERATION|3}
+extrinsic_est_en: false
+init_time: 0.1
+
+# Minimum range: returns off the carrier, as on the other hand-held rigs.
+blind: ${FASTLIO_BLIND|1.0}
+
+# --- Estimated trajectory output ---
+save_trajectory_to_file: ${MOLA_SAVE_TRAJECTORY|false}
+trajectory_output_file: ${MOLA_TUM_TRAJECTORY_OUTPUT|'estimated_trajectory.tum'}
