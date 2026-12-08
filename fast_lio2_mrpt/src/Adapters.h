@@ -32,6 +32,12 @@ fast_lio2_core::LidarPointVector toFastLio2Cloud(
   const mrpt::obs::CObservationPointCloud & obs, double fallback_scan_period, double & t_beg,
   double & t_end, double blind = 0.0, bool ignorePointTimestamps = false);
 
+/** Same, as upstream Fast-LIO2 does for a Livox scan (`lidar_type: livox`).
+ * See the .cpp file. */
+fast_lio2_core::LidarPointVector toFastLio2CloudLivox(
+  const mrpt::obs::CObservationPointCloud & obs, int scanLine, int pointFilterNum, double blind,
+  double & t_beg, double & t_end);
+
 fast_lio2_core::ImuSample toFastLio2Imu(const mrpt::obs::CObservationIMU & obs);
 
 }  // namespace fast_lio2_mrpt

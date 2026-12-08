@@ -2,8 +2,9 @@
 # Fast-LIO2 algorithm parameters for BotanicGarden, Livox AVIA arm
 # (/livox/lidar + Xsens IMU on /imu/data, ground robot).
 #
-# Starting point is fastlio2-botanic.yaml with the LiDAR extrinsic replaced.
-# No dataset-specific retuning.
+# The extrinsics are this dataset's. Everything else is upstream Fast-LIO2's
+# configuration for the AVIA (config/avia.yaml and launch/mapping_avia.launch
+# in https://github.com/hku-mars/FAST_LIO), with no dataset-specific tuning.
 # -----------------------------------------------------------------------------
 
 # T_lidar_imu: pose of the IMU wrt the LiDAR, the inverse of T_xsens_livox =
@@ -21,28 +22,33 @@ baselink2lidar_pose_str: "0.1369218 0.0011730 -0.0076735 -0.235134 -0.506113 -0.
 lidar_sensor_label: "lidar"
 imu_sensor_label: "imu"
 
-# 10 Hz. Fallback only: the Livox points carry per-point times (offset_time).
+# LiDAR points as upstream takes them from a Livox (preprocess.cpp,
+# avia_handler): points on lines below scan_line, one in every
+# point_filter_num of them, none repeated or within blind [m]. Upstream also
+# keeps first and second returns only (Livox tag field), which MOLA's Livox
+# input does not carry; this dataset's AVIA bags have no other returns.
+lidar_type: livox
+scan_line: 6
+point_filter_num: ${FASTLIO_POINT_FILTER_NUM|3}
+blind: ${FASTLIO_BLIND|4.0}
+
+# 10 Hz. Unused: the Livox points carry per-point times (offset_time).
 fallback_scan_period: 0.1
 
-# IMU noise (generic MEMS-grade defaults, as for the other pipelines here):
+# IMU noise, as upstream's avia.yaml:
 gyr_cov: ${FASTLIO_GYR_COV|0.1}
 acc_cov: ${FASTLIO_ACC_COV|0.1}
 b_gyr_cov: 0.0001
 b_acc_cov: 0.0001
 
-# Map / matching parameters: the BotanicGarden preset, same platform as
-# fastlio2-botanic.yaml.
-filter_size_surf: ${FASTLIO_FILTER_SIZE_SURF|0.3}
-filter_size_map: ${FASTLIO_FILTER_SIZE_MAP|0.3}
-cube_side_length: ${FASTLIO_CUBE_SIDE_LENGTH|500.0}
-det_range: ${FASTLIO_DET_RANGE|100.0}
+# Map / matching parameters, as upstream's AVIA configuration:
+filter_size_surf: ${FASTLIO_FILTER_SIZE_SURF|0.5}
+filter_size_map: ${FASTLIO_FILTER_SIZE_MAP|0.5}
+cube_side_length: ${FASTLIO_CUBE_SIDE_LENGTH|1000.0}
+det_range: ${FASTLIO_DET_RANGE|450.0}
 max_iteration: ${FASTLIO_MAX_ITERATION|3}
 extrinsic_est_en: false
 init_time: 0.1
-
-# Minimum range: the BotanicGarden preset, same platform as
-# fastlio2-botanic.yaml.
-blind: ${FASTLIO_BLIND|0.5}
 
 # --- Estimated trajectory output ---
 save_trajectory_to_file: ${MOLA_SAVE_TRAJECTORY|false}
