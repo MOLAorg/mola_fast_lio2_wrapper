@@ -1,0 +1,49 @@
+# -----------------------------------------------------------------------------
+# Fast-LIO2 algorithm parameters for BotanicGarden, Livox AVIA arm
+# (/livox/lidar + Xsens IMU on /imu/data, ground robot).
+#
+# Starting point is fastlio2-botanic.yaml with the LiDAR extrinsic replaced.
+# No dataset-specific retuning.
+# -----------------------------------------------------------------------------
+
+# T_lidar_imu: pose of the IMU wrt the LiDAR, the inverse of T_xsens_livox =
+# T_xsens_vlp16 * T_vlp16_livox from the dataset's
+# calib/extrinsics/calib_chain.yaml (the camera chain gives the same value),
+# as in mola_lidar_odometry's lidar_odometry_from_botanicgarden_livox.yaml.
+# base_link is the Xsens IMU, as in the Velodyne arm (fastlio2-botanic.yaml),
+# so both arms report the same body frame.
+imu_pose_in_lidar: "-0.1368427 -0.0017805 0.0088736 0.2377424 0.5048930 0.2966840"
+
+# T_base_lidar: pose of the LiDAR frame wrt base_link, which is also the
+# frame the trajectory is reported in.
+baselink2lidar_pose_str: "0.1369218 0.0011730 -0.0076735 -0.235134 -0.506113 -0.294598"
+
+lidar_sensor_label: "lidar"
+imu_sensor_label: "imu"
+
+# 10 Hz. Fallback only: the Livox points carry per-point times (offset_time).
+fallback_scan_period: 0.1
+
+# IMU noise (generic MEMS-grade defaults, as for the other pipelines here):
+gyr_cov: ${FASTLIO_GYR_COV|0.1}
+acc_cov: ${FASTLIO_ACC_COV|0.1}
+b_gyr_cov: 0.0001
+b_acc_cov: 0.0001
+
+# Map / matching parameters: the BotanicGarden preset, same platform as
+# fastlio2-botanic.yaml.
+filter_size_surf: ${FASTLIO_FILTER_SIZE_SURF|0.3}
+filter_size_map: ${FASTLIO_FILTER_SIZE_MAP|0.3}
+cube_side_length: ${FASTLIO_CUBE_SIDE_LENGTH|500.0}
+det_range: ${FASTLIO_DET_RANGE|100.0}
+max_iteration: ${FASTLIO_MAX_ITERATION|3}
+extrinsic_est_en: false
+init_time: 0.1
+
+# Minimum range: the BotanicGarden preset, same platform as
+# fastlio2-botanic.yaml.
+blind: ${FASTLIO_BLIND|0.5}
+
+# --- Estimated trajectory output ---
+save_trajectory_to_file: ${MOLA_SAVE_TRAJECTORY|false}
+trajectory_output_file: ${MOLA_TUM_TRAJECTORY_OUTPUT|'estimated_trajectory.tum'}
